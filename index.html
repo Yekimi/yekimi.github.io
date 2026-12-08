@@ -100,21 +100,17 @@ function rechargerWallet(){let m=parseInt(document.getElementById('rechargeMonta
 function envoyerTransfert(){let tel=document.getElementById('transfertTel').value;let m=parseInt(document.getElementById('transfertMontant').value);let dv=document.getElementById('transfertDevise').value;if(!tel||!m){alert("Mets numéro et montant !");return;}if(walletSolde<m){alert("Pas assez dans ton Wallet ! Solde: "+walletSolde);return;}walletSolde-=m;localStorage.setItem('zara_wallet',walletSolde);walletHist.unshift("💸 Transfert -"+m.toLocaleString()+" "+dv+" vers "+tel+" - "+new Date().toLocaleString());localStorage.setItem('zara_wallet_hist',JSON.stringify(walletHist));afficherWallet();alert("✅ Transfert de "+m.toLocaleString()+" "+dv+" envoyé à "+tel+" !");window.open('https://wa.me/22995180072?text='+encodeURIComponent('Bonjour Zara99+, TRANSFERT : J\'envoie '+m+' '+dv+' à '+tel));}
 updateCart();afficherWallet();afficher(produits);
 </script>
-<!-- PAIEMENT PI -->
-<script src="https://sdk.minepi.com/pi-sdk.js"></script>
-<button onclick="payerPi()" style="background:#7c3aed;color:white;padding:15px;border:none;border-radius:10px;font-size:18px;font-weight:bold;width:100%;margin:15px 0;">💜 Payer 1 Test-Pi avec Pi Wallet</button>
+<!-- PAIEMENT PI MANUEL -->
+<div style="background:#f3e8ff;border:2px solid #7c3aed;border-radius:12px;padding:15px;margin:15px 0;text-align:center;">
+<p style="font-weight:bold;font-size:18px;margin:0 0 10px;">💜 Payer avec Pi Wallet</p>
+<p style="font-size:14px;margin:0 0 10px;">1. Copie mon adresse Pi<br>2. Envoie le montant dans ton Pi Wallet<br>3. Envoie-moi la capture sur WhatsApp</p>
+<p style="background:white;padding:8px;border-radius:8px;word-break:break-all;font-size:13px;font-weight:bold;">GB3FBD5SCQVN2PD276P6K7WPD7LQSYNTVAR4JEQ7XYTJY5RBJTLQMJKD</p>
+<button onclick="copierPi()" style="background:#7c3aed;color:white;padding:12px;border:none;border-radius:10px;font-size:16px;font-weight:bold;width:100%;">📋 Copier mon adresse Pi</button>
+</div>
 <script>
-Pi.init({version:"2.0", sandbox:true});
-async function payerPi(){
- try{
-  const auth = await Pi.authenticate(['payments'], ()=>{});
-  Pi.createPayment({amount:1, memo:"Test Zara99+ - 1 Test-Pi", metadata:{produit:"Zara99+ Test"}},{
-   onReadyForServerApproval:(id)=>{alert("Paiement créé : "+id);},
-   onReadyForServerCompletion:(id,txid)=>{alert("Paiement réussi ! "+txid);},
-   onCancel:()=>{alert("Paiement annulé");},
-   onError:(e)=>{alert("Erreur : "+e);}
-  });
- }catch(e){ alert("Ouvre ce site dans Pi Browser pour payer !"); }
+function copierPi(){
+ navigator.clipboard.writeText("GB3FBD5SCQVN2PD276P6K7WPD7LQSYNTVAR4JEQ7XYTJY5RBJTLQMJKD");
+ alert("Adresse copiée ! Colle-la dans ton Pi Wallet 💜");
 }
 </script>
 </body>
