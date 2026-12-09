@@ -135,6 +135,51 @@ function copierPi(){
  navigator.clipboard.writeText("GB3FBD5SCQVN2PD276P6K7WPD7LQSYNTVAR4JEQ7XYTJY5RBJTLQMJKD");
  alert("Adresse copiée ! Colle-la dans ton Pi Wallet 💜");
 }
+</script><!-- BOUTON TEST PI TESTNET -->
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<script>
+  // Mode Testnet = sandbox: true
+  Pi.init({ version: "2.0", sandbox: true });
+
+  async function payerTestPi() {
+    try {
+      // 1. Connexion avec @Yekimi
+      const auth = await Pi.authenticate(['payments'], onIncompletePaymentFound);
+      alert("Connecté : " + auth.user.username);
+
+      // 2. Créer le paiement test
+      const payment = await Pi.createPayment({
+        amount: 0.1, // 0.1 Test-Pi pour le test
+        memo: "Produit Test Pi - ZARA99+",
+        metadata: { product: "Produit Test Pi" }
+      }, {
+        onReadyForServerApproval: function(paymentId) {
+          console.log("A approuver : " + paymentId);
+          alert("Paiement créé, en attente d'approbation : " + paymentId);
+        },
+        onReadyForServerCompletion: function(paymentId, txid) {
+          alert("Paiement réussi ! TXID : " + txid);
+        },
+        onCancel: function(paymentId) {
+          alert("Paiement annulé");
+        },
+        onError: function(error) {
+          alert("Erreur : " + error);
+        }
+      });
+    } catch(e) {
+      alert("Erreur Pi : " + e.message);
+    }
+  }
+
+  function onIncompletePaymentFound(payment) {
+    console.log("Paiement incomplet trouvé", payment);
+    return payment;
+  }
 </script>
+
+<button onclick="payerTestPi()" style="background:#7c3aed;color:white;padding:15px 25px;border:none;border-radius:10px;font-size:18px;width:100%;">
+  💜 Payer 0.1 Test-Pi (TEST)
+</button>
 </body>
 </html>
