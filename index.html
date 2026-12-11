@@ -71,6 +71,17 @@ nav button.active{color:#7c3aed;font-weight:800}
 
 <!-- COMMANDES -->
 <div id="page-commandes" class="page"><h3>Mes commandes</h3><div class="profile">Aucune commande pour le moment.</div></div>
+<!-- VENDEURS -->
+<div id="page-vendeurs" class="page">
+<h3>Nos Vendeurs</h3>
+<div class="profile">Seule <b>Yekimi (admin)</b> peut attester un vrai vendeur avec le badge bleu ✅</div>
+<div id="listeVendeurs"></div>
+<div id="adminVendeurs" style="display:none" class="profile">
+<b>Administration - Yekimi seulement</b><br><br>
+<input id="nomVendeur" placeholder="Nom du vendeur">
+<input id="boutiqueVendeur" placeholder="Nom de la boutique">
+<button class="btn-claim" onclick="ajouterVendeur()">Ajouter vendeur</button>
+</div>
 
 <!-- PROFIL -->
 <div id="page-profil" class="page">
@@ -88,8 +99,8 @@ nav button.active{color:#7c3aed;font-weight:800}
 <button onclick="showPage('panier',this)">🛒<br>Panier</button>
 <button onclick="showPage('commandes',this)">📦<br>Commandes</button>
 <button onclick="showPage('profil',this)">👤<br>Profil</button>
+<button onclick="showPage('vendeurs',this)">🏪<br>Vendeurs</button>
 </nav>
-
 <script>
 Pi.init({version:"2.0", sandbox:true});
 function showPage(n,btn){
@@ -102,6 +113,8 @@ async function loginPi(){
   try{
     const auth = await Pi.authenticate(['username','payments'], onIncompletePaymentFound);
     alert('Connecté : ' + (auth.user.username || auth.user.uid));
+    currentUser = auth.user.username || auth.user.uid;
+    afficherVendeurs();
   }catch(e){ alert('Erreur connexion : '+e.message); }
 }
 async function claimZara(){
@@ -118,6 +131,21 @@ async function claimZara(){
   }catch(e){ alert('Erreur CLAIM : '+e.message); }
 }
 function onIncompletePaymentFound(p){ console.log(p); }
+let vendeurs = [{nom:"Yekimi", boutique:"ZARA99+ Officiel", verifie:true},{nom:"Exemple Vendeur", boutique:"Boutique Test", verifie:false}];
+let currentUser = "";
+function afficherVendeurs(){
+  let html = "";
+  vendeurs.forEach((v,i)=>{
+    html += '<div class="profile"><b>'+v.nom+' '+(v.verifie?'✅ <span style="color:#1d9bf0">Badge bleu Vérifié</span>':'⏳ En attente')+'</b><br><span>'+v.boutique+'</span><br>';
+    if(currentUser=="Yekimi"){ html += '<button onclick="toggleVendeur('+i+')">'+(v.verifie?'Retirer badge':'Attester - Donner badge bleu')+'</button>'; }
+    html += '</div>';
+  });
+  document.getElementById('listeVendeurs').innerHTML = html;
+  if(currentUser=="Yekimi") document.getElementById('adminVendeurs').style.display="block";
+}
+function toggleVendeur(i){ vendeurs[i].verifie = !vendeurs[i].verifie; afficherVendeurs(); }
+function ajouterVendeur(){ const n=document.getElementById('nomVendeur').value; const b=document.getElementById('boutiqueVendeur').value; if(!n||!b) return alert('Mets nom + boutique'); vendeurs.push({nom:n,boutique:b,verifie:false}); afficherVendeurs(); }
+afficherVendeurs();
 </script>
 </body>
 </html>
