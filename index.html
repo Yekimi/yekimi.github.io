@@ -94,12 +94,11 @@ nav button.active{color:#7c3aed;font-weight:800}
 </div>
 
 <nav>
-<button class="active" onclick="showPage('accueil',this)">🏠<br>Accueil</button>
-<button onclick="showPage('categories',this)">📂<br>Catégories</button>
-<button onclick="showPage('panier',this)">🛒<br>Panier</button>
-<button onclick="showPage('commandes',this)">📦<br>Commandes</button>
-<button onclick="showPage('profil',this)">👤<br>Profil</button>
-<button onclick="showPage('vendeurs',this)">🏪<br>Vendeurs</button>
+<button class="active" onclick="show('home')">🏠<br>Accueil</button>
+<button onclick="show('cats')">📂<br>Catégories</button>
+<button onclick="show('sellers')">🏪<br>Vendeurs</button>
+<button onclick="show('orders')">📦<br>Commandes</button>
+<button onclick="show('profile')">👤<br>Profil</button>
 </nav>
 <script>
 Pi.init({version:"2.0", sandbox:true});
