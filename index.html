@@ -184,20 +184,35 @@ function copierPi(){
 <button onclick="claimZara()" style="background:gold;padding:15px;border-radius:10px;font-weight:bold;">
   🎁 CLAIM 1 test-pi (TEST)
 </button>
-
 <script>
 async function claimZara(){
   try{
-    const auth = await window.Pi.authenticate(['username','payments'], onIncompletePaymentFound);
-    const res = await fetch('https://zara99-backend.onrender.com/claim', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ username: auth.user.username })
-    });
+    const auth = await window.Pi.authenticate(
+      ['username','payments'],
+      onIncompletePaymentFound
+    );
+    const username = auth.user.username || auth.user.uid;
+    const wallet = prompt('Colle ton adresse wallet Pi (commence par G...) :');
+    if(!wallet) return alert('Il faut ton adresse wallet');
+    alert('Connecté : ' + username);
+    const res = await fetch(
+      'https://zara99-backend.onrender.com/claim-test-pi',
+      {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ username: username, wallet: wallet })
+      }
+    );
     const data = await res.json();
     alert(data.message || JSON.stringify(data));
-  }catch(e){ alert('Erreur CLAIM : ' + e.message); }
+  }catch(e){
+    alert('Erreur CLAIM : ' + e.message);
+  }
+}
+function onIncompletePaymentFound(p){
+  console.log(p);
 }
 </script>
 </body>
 </html>
+
