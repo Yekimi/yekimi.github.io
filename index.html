@@ -12,7 +12,7 @@
 <script>
 const SERVER='https://zara99-backend-1.onrender.com';
 const server=['Quincaillerie & BTP','Maison, Meubles & Déco','Électroménager & Électronique','Mode Homme, Femme, Enfant','Véhicules, Motos & Pièces','Téléphones & Informatique','Beauté & Santé','DIVERS','TRANSFERT D\'ARGENT 💸','Transport','Multiple service assistance'];
-let server='all',cart=JSON.parse(localStorage.getItem('zara_cart')||'[]'),orders=JSON.parse(localStorage.getItem('zara_orders')||'[]'),piUser=null;
+let cat='all',cart=JSON.parse(localStorage.getItem('zara_cart')||'[]'),orders=JSON.parse(localStorage.getItem('zara_orders')||'[]'),piUser=null;
 try{piUser=JSON.parse(localStorage.getItem('zara_user')||'null')}catch(e){}
 let products=JSON.parse(localStorage.getItem('zara_products')||'null')||[
 {id:1,name:'Ciment 50kg',cat:'Quincaillerie & BTP',price:4,seller:'Quincaillerie ZARA',img:'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800'},
