@@ -181,5 +181,23 @@ function copierPi(){
 <button onclick="payerTestPi()" style="background:#7c3aed;color:white;padding:15px 25px;border:none;border-radius:10px;font-size:18px;width:100%;">
   💜 Payer 0.1 Test-Pi (TEST)
 </button>
+<button onclick="claimZara()" style="background:gold;padding:15px;border-radius:10px;font-weight:bold;">
+  🎁 CLAIM 10 ZARA99+
+</button>
+
+<script>
+async function claimZara(){
+  try{
+    const auth = await window.Pi.authenticate(['username','payments'], onIncompletePaymentFound);
+    const res = await fetch('https://zara99-backend.onrender.com/claim', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ username: auth.user.username })
+    });
+    const data = await res.json();
+    alert(data.message || JSON.stringify(data));
+  }catch(e){ alert('Erreur CLAIM : ' + e.message); }
+}
+</script>
 </body>
 </html>
