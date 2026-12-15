@@ -49,29 +49,29 @@ function addToCart(id){let p=products.find(x=>x.id===id);cart.push(p);localStora
 function updateCount(){document.getElementById('cartCount').innerText=cart.length;}
 function renderCart(){if(!cart.length){document.getElementById('cartList').innerHTML='Panier vide.';return;}let t=cart.reduce((a,b)=>a+b.price,0);document.getElementById('cartList').innerHTML=cart.map(p=>`<div style="display:flex;justify-content:space-between">${p.name} - ${p.seller} <b>${p.price} π</b></div>`).join('')+`<br><b>Total: ${t} π - Paiement Pi uniquement</b>`;}
 
-// --- PI CORRIGE ---
-let piReady=false;
+// --- PI CORRIGE V2 ---
 function initPi(){
-  if(typeof Pi==='undefined') return false;
-  if(!piReady){
-    Pi.init({version:'2.0', sandbox:true, onIncompletePaymentFound:function(p){
-      console.log('Paiement incomplet trouvé', p);
-      // On laisse Pi finir le paiement incomplet tout seul
-      fetch(SERVER+'/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentId:p.identifier, txid:p.transaction ? p.transaction.txid : ''})}).catch(()=>{});
-    }});
-    piReady=true;
+  if(typeof Pi==='undefined'){ return false; }
+  try{
+    Pi.init({version:'2.0', sandbox:true, onIncompletePaymentFound:function(p){ console.log('Paiement incomplet',p); }});
+  }catch(e){
+    // Si Pi dit "déjà démarré", c'est bon, on continue. Sinon on montre la vraie raison.
+    let m=(e && e.message ? e.message : ''+e).toLowerCase();
+    if(m.indexOf('already')!==-1 || m.indexOf('déjà')!==-1 || m.indexOf('initialized')!==-1){ return true; }
+    console.log('initPi erreur', e);
+    // On ne bloque pas, on laisse Pi essayer quand même
   }
   return true;
 }
 async function callServer(path, data){
   let r = await fetch(SERVER+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  if(!r.ok) throw new Error('Serveur Pi ne répond pas (code '+r.status+'). Réessaie dans 30 secondes, ton serveur Render dort peut-être.');
+  if(!r.ok) throw new Error('Serveur Pi ne répond pas (code '+r.status+'). Attends 30 secondes, ton serveur Render dort peut-être, puis réessaie.');
   return r.json().catch(()=>({}));
 }
 async function testPayment(){
   try{
     if(!piUser){alert('Connecte-toi d’abord avec Pi.');show('profile');return;}
-    if(!initPi()){alert('Ouvre ZARA99+ dans Pi Browser pour tester. Tu es dans Chrome ?');return;}
+    if(!initPi()){alert('Ouvre ZARA99+ dans Pi Browser.');return;}
     alert('Fenêtre Pi va s’ouvrir. Clique sur Payer avec Test-Pi.');
     await Pi.createPayment({amount:0.1,memo:'Test ZARA99+ - 0.1 Test-Pi',metadata:{type:'test', user:piUser.username}},{
       onReadyForServerApproval:async function(id){ await callServer('/approve',{paymentId:id}); },
@@ -111,5 +111,8 @@ async function loginPi(){
 function logoutPi(){piUser=null;localStorage.removeItem('zara_user');updateUI();renderProfile();alert('Déconnectée.');}
 function updateUI(){let b=document.getElementById('loginBtn');b.innerText=piUser?'👤 '+piUser.username:'Connexion Pi';renderProfile();}
 function renderProfile(){let t=document.getElementById('profileText'),lb=document.getElementById('profileLoginBtn'),ob=document.getElementById('logoutBtn'),ab=document.getElementById('adminBtn'),ap=document.getElementById('addProductCard');if(piUser){t.innerHTML='<span style="font-size:40px">👤</span><h2>@'+piUser.username+'</h2><p>Ton nom d\'utilisateur Pi</p>'+(isValid()?'<br><span class="badge">✓ Vendeur Validé</span>':'');lb.style.display='none';ob.style.display='block';ab.style.display=isAdmin()?'block':'none';ap.style.display=(isValid()||isAdmin())?'block':'none';}else{t.innerHTML='Pas connectée. Clique Connexion Pi.';lb.style.display='block';ob.style.display='none';ab.style.display='none';ap.style.display='none';}}
+// On démarre Pi dès l'ouverture de la page
+initPi();
+setTimeout(function(){ initPi(); }, 800);
 buildCats();renderProducts();renderSellers();updateCount();updateUI();
 </script></body></html>
