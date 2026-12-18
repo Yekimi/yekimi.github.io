@@ -28,7 +28,7 @@ let products=JSON.parse(localStorage.getItem('zara_products')||'null')||[
 {id:10,name:'Taxi Cotonou - Calavi',cat:'Transport',price:3,seller:'ZARA Transport',img:'https://images.unsplash.com/photo-1502920514313-52581002a659?w=800'},
 {id:11,name:'Gardiennage Nuit - Sécurité',cat:'Multiple service assistance',price:10,seller:'ZARA Sécurité',img:'https://images.unsplash.com/photo-1557862921-37829c790f19?w=800'},
 {id:12,name:'Ménage + Plomberie - Entretien',cat:'Multiple service assistance',price:8,seller:'ZARA Entretien',img:'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800'},
-{id:13,name:'Garde du Corps Événement',cat:'Multiple service assistance',price:15,seller:'ZARA Sécurité',img:'https://images.unsplash.com/photo-1477763858572-cda7deaa9bc5?w=800'},
+{id:13,name:'Garde du Corps Événement',cat:'Multiple service assistance',price:15,seller:'ZARA Sécurité',img:'https://images.unsplash.com/photo-1557862921-37829c790f19?w=800'},
 {id:14,name:'Caméra Surveillance + Installation',cat:'Multiple service assistance',price:30,seller:'ZARA Sécurité',img:'https://images.unsplash.com/photo-1558002038-1055907df827?w=800'},
 ];
 let sellers=JSON.parse(localStorage.getItem('zara_sellers')||'null')||[{name:'Boutique Aya',desc:'Mode - Cotonou',owner:'aya',status:'approved'},{name:'Tech Bénin',desc:'Téléphones - Abomey-Calavi',owner:'techbenin',status:'approved'},{name:'Beauté Divine',desc:'Beauté - Porto-Novo',owner:'beautedivine',status:'approved'}];
@@ -49,19 +49,26 @@ function addToCart(id){let p=products.find(x=>x.id===id);cart.push(p);localStora
 function updateCount(){document.getElementById('cartCount').innerText=cart.length;}
 function renderCart(){if(!cart.length){document.getElementById('cartList').innerHTML='Panier vide.';return;}let t=cart.reduce((a,b)=>a+b.price,0);document.getElementById('cartList').innerHTML=cart.map(p=>`<div style="display:flex;justify-content:space-between">${p.name} - ${p.seller} <b>${p.price} π</b></div>`).join('')+`<br><b>Total: ${t} π - Paiement Pi uniquement</b>`;}
 
-// --- PI CORRIGE V2 ---
+// --- PI CORRIGE V3 - FIX SCOPE PAYMENTS ---
+function onIncompletePaymentFound(p){ console.log('Paiement incomplet',p); }
 function initPi(){
   if(typeof Pi==='undefined'){ return false; }
-  try{
-    Pi.init({version:'2.0', sandbox:true, onIncompletePaymentFound:function(p){ console.log('Paiement incomplet',p); }});
-  }catch(e){
-    // Si Pi dit "déjà démarré", c'est bon, on continue. Sinon on montre la vraie raison.
+  try{ Pi.init({version:'2.0', sandbox:true, onIncompletePaymentFound:onIncompletePaymentFound}); }
+  catch(e){
     let m=(e && e.message ? e.message : ''+e).toLowerCase();
     if(m.indexOf('already')!==-1 || m.indexOf('déjà')!==-1 || m.indexOf('initialized')!==-1){ return true; }
     console.log('initPi erreur', e);
-    // On ne bloque pas, on laisse Pi essayer quand même
   }
   return true;
+}
+// NOUVEAU : on re-demande toujours username + payments avant de payer, pour effacer l'ancienne connexion sans payments
+async function ensurePaymentsAuth(){
+  initPi();
+  const a = await Pi.authenticate(['username','payments'], onIncompletePaymentFound);
+  piUser={username:a.user.username};
+  localStorage.setItem('zara_user',JSON.stringify(piUser));
+  updateUI();
+  return a;
 }
 async function callServer(path, data){
   let r = await fetch(SERVER+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -70,8 +77,8 @@ async function callServer(path, data){
 }
 async function testPayment(){
   try{
-    if(!piUser){alert('Connecte-toi d’abord avec Pi.');show('profile');return;}
     if(!initPi()){alert('Ouvre ZARA99+ dans Pi Browser.');return;}
+    await ensurePaymentsAuth();
     alert('Fenêtre Pi va s’ouvrir. Clique sur Payer avec Test-Pi.');
     await Pi.createPayment({amount:0.1,memo:'Test ZARA99+ - 0.1 Test-Pi',metadata:{type:'test', user:piUser.username}},{
       onReadyForServerApproval:async function(id){ await callServer('/approve',{paymentId:id}); },
@@ -79,14 +86,22 @@ async function testPayment(){
       onCancel:function(id){ alert('Tu as annulé le test. Tu peux recommencer.'); },
       onError:function(e){ alert('Pi a refusé : '+(e && e.message ? e.message : e)); }
     });
-  }catch(e){ alert('Problème : '+(e && e.message ? e.message : e)); }
+  }catch(e){ 
+    let msg=(e && e.message ? e.message : ''+e);
+    if(msg.toLowerCase().indexOf('payments')!==-1 || msg.toLowerCase().indexOf('scope')!==-1){
+      alert('Ancienne connexion sans permission payments. Je te déconnecte, reconnecte-toi et réessaie.');
+      logoutPi();
+    } else {
+      alert('Problème : '+msg);
+    }
+  }
 }
 async function checkout(){
   if(!cart.length){alert('Panier vide');return;}
-  if(!piUser){alert('Connecte-toi.');show('profile');return;}
   if(!initPi()){alert('Ouvre dans Pi Browser pour payer.');return;}
   let total=cart.reduce((a,b)=>a+b.price,0);
   try{
+    await ensurePaymentsAuth();
     alert('Fenêtre Pi va s’ouvrir. Vérifie le montant : '+total+' Pi');
     await Pi.createPayment({amount:total,memo:'Commande ZARA99+ - '+total+' Pi',metadata:{type:'order', user:piUser.username}},{
       onReadyForServerApproval:async function(id){ await callServer('/approve',{paymentId:id}); },
@@ -97,21 +112,28 @@ async function checkout(){
       onCancel:function(id){alert('Paiement annulé. Ton panier est gardé.');},
       onError:function(e){alert('Pi a refusé : '+(e && e.message ? e.message : e));}
     });
-  }catch(e){alert('Problème : '+(e && e.message ? e.message : e));}
+  }catch(e){
+    let msg=(e && e.message ? e.message : ''+e);
+    if(msg.toLowerCase().indexOf('payments')!==-1 || msg.toLowerCase().indexOf('scope')!==-1){
+      alert('Ancienne connexion sans permission payments. Je te déconnecte, reconnecte-toi et réessaie.');
+      logoutPi();
+    } else {
+      alert('Problème : '+msg);
+    }
+  }
 }
 function renderOrders(){if(!orders.length){document.getElementById('ordersList').innerHTML='Aucune commande.';return;}document.getElementById('ordersList').innerHTML=orders.map(o=>`<div>📦 ${o.items} produit(s) - <b>${o.total} π</b> - ${o.date}</div>`).join('');}
 function addProduct(){if(!isValid()&&!isAdmin()){alert('Il faut badge bleu validé par Yekimi.');return;}let n=document.getElementById('newPName').value.trim(),c=document.getElementById('newPCat').value,pr=parseFloat(document.getElementById('newPPrice').value),im=document.getElementById('newPImg').value.trim();if(!n||!pr){alert('Nom + prix.');return;}let sn=isAdmin()?'ZARA99+':mySeller().name;products.push({id:Date.now(),name:n,cat:c,price:pr,seller:sn,img:im||'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800'});save();renderProducts();alert('Produit publié !');}
 async function loginPi(){
   try{
     if(!initPi()){alert('Ouvre ZARA99+ dans Pi Browser pour te connecter.');return;}
-    const a=await Pi.authenticate(['username','payments'],function(p){ console.log('Paiement incomplet au login',p); });
+    const a=await Pi.authenticate(['username','payments'], onIncompletePaymentFound);
     piUser={username:a.user.username};localStorage.setItem('zara_user',JSON.stringify(piUser));updateUI();alert('Bienvenue @'+piUser.username+' ! Tu peux maintenant tester et payer.');show('profile');
   }catch(e){alert('Connexion annulée. Clique sur Autoriser et réessaie. Détail : '+(e && e.message ? e.message : e));}
 }
-function logoutPi(){piUser=null;localStorage.removeItem('zara_user');updateUI();renderProfile();alert('Déconnectée.');}
+function logoutPi(){piUser=null;localStorage.removeItem('zara_user');updateUI();renderProfile();alert('Déconnectée. Reconnecte-toi pour avoir la permission payments.');}
 function updateUI(){let b=document.getElementById('loginBtn');b.innerText=piUser?'👤 '+piUser.username:'Connexion Pi';renderProfile();}
 function renderProfile(){let t=document.getElementById('profileText'),lb=document.getElementById('profileLoginBtn'),ob=document.getElementById('logoutBtn'),ab=document.getElementById('adminBtn'),ap=document.getElementById('addProductCard');if(piUser){t.innerHTML='<span style="font-size:40px">👤</span><h2>@'+piUser.username+'</h2><p>Ton nom d\'utilisateur Pi</p>'+(isValid()?'<br><span class="badge">✓ Vendeur Validé</span>':'');lb.style.display='none';ob.style.display='block';ab.style.display=isAdmin()?'block':'none';ap.style.display=(isValid()||isAdmin())?'block':'none';}else{t.innerHTML='Pas connectée. Clique Connexion Pi.';lb.style.display='block';ob.style.display='none';ab.style.display='none';ap.style.display='none';}}
-// On démarre Pi dès l'ouverture de la page
 initPi();
 setTimeout(function(){ initPi(); }, 800);
 buildCats();renderProducts();renderSellers();updateCount();updateUI();
